@@ -4,7 +4,7 @@ import { supabase } from './supabaseClient'
 
 // Wenn der GB-Text inhaltlich geändert wird, dieses Datum hochsetzen.
 // Lieferanten, deren gb_stand davon abweicht, müssen erneut bestätigen.
-export const GB_STAND = '2026-01-01'
+export const GB_STAND = '2026-06-02'
 
 export default function ConsentPage() {
   const { vendor, fetchVendor, user, signOut } = useAuth()
@@ -76,10 +76,11 @@ export default function ConsentPage() {
             <li>Abrechnung bitte mindestens <b>5 Tage vor Erscheinen</b> melden.</li>
           </ul>
 
-          <h3 style={s.gbHead}>Rückgabe &amp; Spende</h3>
+          <h3 style={s.gbHead}>Rückgabe, Spende &amp; Eigentumsübergang</h3>
           <ul style={s.gbList}>
-            <li>Kostenpflichtige Rückgabe nach Fristablauf: <b>CHF 1.– pro Artikel</b>.</li>
-            <li>Nicht abgeholte Artikel werden an eine wohltätige Organisation (z.&nbsp;B. Endlesslife) gespendet.</li>
+            <li>Nicht verkaufte Artikel sind innerhalb von <b>3 Monaten nach Fristablauf</b> abzuholen (Rückgabegebühr <b>CHF 1.– pro Artikel</b>).</li>
+            <li>Werden die Artikel innerhalb dieser Nachfrist nicht abgeholt, gehen sie <b>entschädigungslos in das Eigentum von Rüegg's Familienbörse</b> über und werden in den eigenen Warenbestand übernommen.</li>
+            <li>Rüegg's Familienbörse ist anschliessend berechtigt, die Artikel frei zu verkaufen, zu spenden oder zu entsorgen. Ansprüche auf Herausgabe, Auszahlung oder Schadenersatz sind ab diesem Zeitpunkt ausgeschlossen.</li>
             <li>Für sperrige &amp; grosse Artikel verlangen wir ein <b>Depot von CHF 20.–</b> (Nichtabholung → Entsorgung; sonst Verrechnung bei Auszahlung).</li>
           </ul>
 
@@ -89,7 +90,7 @@ export default function ConsentPage() {
             <li>Der Artikelbesitzer haftet selbst für die gebrachten Artikel; für versteckte Mängel wird keine Haftung übernommen.</li>
           </ul>
 
-          <p style={s.gbStand}>Stand: 01.01.2026 · Rüegg's Familienbörse, Gommiswald</p>
+          <p style={s.gbStand}>Stand: 02.06.2026 · Rüegg's Familienbörse, Gommiswald</p>
         </div>
 
         <form onSubmit={handleSubmit}>
