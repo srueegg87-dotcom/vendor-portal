@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { AuthProvider, useAuth } from './AuthContext'
 import AuthPage from './AuthPage'
 import SetPasswordPage from './SetPasswordPage'
-import ConsentPage from './ConsentPage'
+import ConsentPage, { brauchtNeueGB } from './ConsentPage'
 import Dashboard from './Dashboard'
 import ItemForm from './ItemForm'
 
@@ -31,6 +31,7 @@ function AppInner() {
   if (vendor && vendor.gb_akzeptiert !== true) return <ConsentPage />
 
   // 3. Normaler Flow
+  if (view === 'new' && brauchtNeueGB(vendor)) return <ConsentPage onBack={() => setView('dashboard')} />
   if (view === 'new') return (
     <ItemForm
       item={null}

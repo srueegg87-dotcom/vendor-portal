@@ -4,13 +4,20 @@ import { supabase } from './supabaseClient'
 
 // Wenn der GB-Text inhaltlich geändert wird, dieses Datum hochsetzen.
 // Lieferanten, deren gb_stand davon abweicht, müssen erneut bestätigen.
-export const GB_STAND = '2026-06-02'
+export const GB_STAND = '2027-01-01'
 
-export default function ConsentPage() {
+// Neue Bedingungen gelten für Anlieferungen ab 1.1.2027: bestehende Lieferanten
+// bestätigen sie ab dann vor dem nächsten Inserat, das Dashboard bleibt offen.
+export function brauchtNeueGB(vendor) {
+  const d = new Date()
+  const heute = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return !!vendor && heute >= GB_STAND && (vendor.gb_stand || '') < GB_STAND
+}
+
+export default function ConsentPage({ onBack }) {
   const { vendor, fetchVendor, user, signOut } = useAuth()
   const [agreed, setAgreed] = useState(false)
-  const [entsorgung, setEntsorgung] = useState(true)
-  const [rueckgabe, setRueckgabe] = useState('') // 'rueckgabe' | 'spenden'
+  const [entsorgung, setEntsorgung] = useState(vendor?.entsorgung_ok ?? true)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
 
@@ -18,7 +25,6 @@ export default function ConsentPage() {
     e.preventDefault()
     setError('')
     if (!agreed) { setError('Bitte bestätige, dass du die Geschäftsbedingungen gelesen hast.'); return }
-    if (!rueckgabe) { setError('Bitte wähle, was mit nicht verkauften Sachen passieren soll.'); return }
     setLoading(true)
     try {
       const { error } = await supabase
@@ -28,7 +34,6 @@ export default function ConsentPage() {
           gb_akzeptiert_am: new Date().toISOString(),
           gb_stand: GB_STAND,
           entsorgung_ok: entsorgung,
-          rueckgabe_regelung: rueckgabe,
         })
         .eq('id', vendor.id)
       if (error) { setError(error.message); setLoading(false); return }
@@ -49,13 +54,14 @@ export default function ConsentPage() {
 
         <h2 style={s.title}>Geschäftsbedingungen</h2>
         <p style={s.sub}>
-          Schön, dass du dabei bist, {vendor?.name?.split(' ')[0] || ''}! Bitte lies die Bedingungen einmal durch und triff deine Wahl, damit wir loslegen können.
+          Schön, dass du dabei bist, {vendor?.name?.split(' ')[0] || ''}! Bitte lies die Bedingungen einmal durch und bestätige sie, damit wir loslegen können. Sie gelten für Anlieferungen ab 1. Januar 2027; für frühere Anlieferungen gelten die bisherigen Bedingungen.
         </p>
 
         <div style={s.gbBox}>
           <h3 style={s.gbHead}>Annahme</h3>
           <ul style={s.gbList}>
-            <li>Wir nehmen <b>saisonale, saubere, flecken- und löcherfreie</b> Kleidung, Schuhe und Spielzeug an.</li>
+            <li>Wir nehmen nur <b>aktuelle, saisonale, saubere, flecken- und löcherfreie</b> Kleidung, Schuhe und Spielzeug an.</li>
+            <li><b>Maximal 50 Stück</b> pro Anlieferung. Kein Krimskrams und keine grossen Mengen.</li>
             <li>Spiele und Puzzles bitte nur vollständig und in unbeschädigtem Zustand.</li>
             <li>Voranmeldung ab 5 Artikeln. Keine Annahme an Samstagen und in den Schulferien.</li>
           </ul>
@@ -64,22 +70,20 @@ export default function ConsentPage() {
           <ul style={s.gbList}>
             <li>Der Verkaufspreis wird durch Rüegg's Familienbörse festgelegt.</li>
             <li>Verkauf gegen Barzahlung, TWINT oder Kreditkarte.</li>
-            <li>Nachträgliche Preisänderungen: <b>CHF 1.–</b> bis CHF 49.–, ab CHF 50.– sind es <b>CHF 5.–</b> pro Artikel.</li>
           </ul>
 
           <h3 style={s.gbHead}>Provision &amp; Fristen</h3>
           <ul style={s.gbList}>
             <li>Bei Kommissionsverkauf erhältst du deinen vereinbarten Anteil; die Familienbörse behält die Provision ein.</li>
-            <li>Verkaufsfrist gemäss Lieferbeleg <b>(in der Regel 3 Monate)</b>.</li>
-            <li>Auszahlung erst <b>einen Monat nach Verkauf</b> und nur gegen Original-Lieferbeleg.</li>
+            <li>Die Kommissionsfrist beträgt <b>3 Monate ab Lieferdatum</b>.</li>
+            <li>Verrechnung nach <b>1 Monat</b>.</li>
             <li>Sämtliche Ansprüche auf Guthaben erlöschen <b>12 Monate</b> nach Lieferdatum.</li>
             <li>Abrechnung bitte mindestens <b>5 Tage vor Erscheinen</b> melden.</li>
           </ul>
 
-          <h3 style={s.gbHead}>Rückgabe, Spende &amp; Eigentumsübergang</h3>
+          <h3 style={s.gbHead}>Eigentumsübergang &amp; Depot</h3>
           <ul style={s.gbList}>
-            <li>Nicht verkaufte Artikel sind innerhalb von <b>3 Monaten nach Fristablauf</b> abzuholen (Rückgabegebühr <b>CHF 1.– pro Artikel</b>).</li>
-            <li>Werden die Artikel innerhalb dieser Nachfrist nicht abgeholt, gehen sie <b>entschädigungslos in das Eigentum von Rüegg's Familienbörse</b> über und werden in den eigenen Warenbestand übernommen.</li>
+            <li>Nicht verkaufte Artikel gehen <b>6 Monate nach Lieferdatum</b> <b>entschädigungslos in das Eigentum von Rüegg's Familienbörse</b> über und werden in den eigenen Warenbestand übernommen.</li>
             <li>Rüegg's Familienbörse ist anschliessend berechtigt, die Artikel frei zu verkaufen, zu spenden oder zu entsorgen. Ansprüche auf Herausgabe, Auszahlung oder Schadenersatz sind ab diesem Zeitpunkt ausgeschlossen.</li>
             <li>Für sperrige &amp; grosse Artikel verlangen wir ein <b>Depot von CHF 20.–</b> (Nichtabholung → Entsorgung; sonst Verrechnung bei Auszahlung).</li>
           </ul>
@@ -90,7 +94,7 @@ export default function ConsentPage() {
             <li>Der Artikelbesitzer haftet selbst für die gebrachten Artikel; für versteckte Mängel wird keine Haftung übernommen.</li>
           </ul>
 
-          <p style={s.gbStand}>Stand: 02.06.2026 · Rüegg's Familienbörse, Gommiswald</p>
+          <p style={s.gbStand}>Stand: 01.01.2027 · Rüegg's Familienbörse, Gommiswald</p>
         </div>
 
         <form onSubmit={handleSubmit}>
@@ -110,24 +114,6 @@ export default function ConsentPage() {
             </span>
           </label>
 
-          <div style={s.radioGroup}>
-            <div style={s.radioHead}>Was soll mit Sachen passieren, die nicht verkauft wurden?</div>
-            <label style={{ ...s.option, ...(rueckgabe === 'rueckgabe' ? s.optionActive : {}) }}>
-              <input type="radio" name="rueck" value="rueckgabe" checked={rueckgabe === 'rueckgabe'} onChange={() => setRueckgabe('rueckgabe')} style={s.cb} />
-              <span>
-                <b>Ich möchte sie retour.</b>
-                <br /><span style={s.opSub}>Abholung innerhalb 4 Wochen, CHF 1.– pro Artikel Rückgabegebühr.</span>
-              </span>
-            </label>
-            <label style={{ ...s.option, ...(rueckgabe === 'spenden' ? s.optionActive : {}) }}>
-              <input type="radio" name="rueck" value="spenden" checked={rueckgabe === 'spenden'} onChange={() => setRueckgabe('spenden')} style={s.cb} />
-              <span>
-                <b>Sie dürfen gespendet werden.</b>
-                <br /><span style={s.opSub}>Wir geben sie an die Familienbörse oder eine soziale Einrichtung weiter.</span>
-              </span>
-            </label>
-          </div>
-
           {error && <p style={s.error}>{error}</p>}
           <button style={s.btnPrimary} type="submit" disabled={loading}>
             {loading ? 'Speichert…' : 'Bestätigen & loslegen'}
@@ -135,6 +121,7 @@ export default function ConsentPage() {
         </form>
 
         <p style={s.toggle}>
+          {onBack && <><span style={s.linkSmall} onClick={onBack}>Zurück zur Übersicht</span>{' · '}</>}
           <span style={s.linkSmall} onClick={signOut}>Abmelden</span>
         </p>
       </div>
@@ -155,11 +142,8 @@ const s = {
   gbList: { margin: 0, paddingLeft: '1.1rem', color: '#444' },
   gbStand: { marginTop: '1rem', paddingTop: '0.75rem', borderTop: '1px dashed #d8d4c8', fontSize: 11, color: '#888', textAlign: 'right', fontStyle: 'italic' },
   option: { display: 'flex', gap: 10, alignItems: 'flex-start', padding: '12px 14px', border: '0.5px solid #ccc', borderRadius: 10, marginBottom: 10, cursor: 'pointer', fontSize: 14, lineHeight: 1.4 },
-  optionActive: { borderColor: '#0F6E56', background: '#E1F5EE' },
   cb: { marginTop: 3, flexShrink: 0, accentColor: '#0F6E56' },
   opSub: { fontSize: 12, color: '#666' },
-  radioGroup: { marginTop: '1rem', marginBottom: '0.5rem' },
-  radioHead: { fontSize: 13, fontWeight: 600, color: '#444', marginBottom: 8 },
   error: { color: '#c0392b', fontSize: 13, marginBottom: 10 },
   btnPrimary: { width: '100%', padding: 13, background: '#0F6E56', color: '#fff', border: 'none', borderRadius: 10, fontSize: 15, fontWeight: 500, cursor: 'pointer', marginTop: 8 },
   toggle: { textAlign: 'center', marginTop: '1rem', fontSize: 13, color: '#888' },
